@@ -1,0 +1,40 @@
+name: Weekly TPM RAG Status
+
+on:
+  schedule:
+    # Runs every Friday at 02:30 UTC (08:00 AM IST)
+    - cron: '30 2 * * 5'
+  workflow_dispatch: # Allows manual runs from the GitHub Actions tab
+
+jobs:
+  generate-rag-report:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests slack_sdk google-genai
+
+      - name: Run update tracker & generate RAG summary
+        env:
+          JIRA_BASE_URL: ${{ secrets.JIRA_BASE_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+          JIRA_PROJECT_KEY: ${{ secrets.JIRA_PROJECT_KEY }}
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_IDS: ${{ secrets.SLACK_CHANNEL_IDS }}
+          IMAP_HOST: ${{ secrets.IMAP_HOST }}
+          EMAIL_USER: ${{ secrets.EMAIL_USER }}
+          EMAIL_PASS: ${{ secrets.EMAIL_PASS }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python track_updates.py | tee -a "$GITHUB_STEP_SUMMARY"
